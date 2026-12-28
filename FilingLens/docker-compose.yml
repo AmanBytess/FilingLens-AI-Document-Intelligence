@@ -1,0 +1,38 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: filinglens-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: filinglens
+      MYSQL_USER: filinglens
+      MYSQL_PASSWORD: filinglens123
+      MYSQL_ROOT_PASSWORD: rootpassword123
+    ports:
+      - "3307:3306"
+    volumes:
+      - filinglens_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword123"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: .
+    container_name: filinglens-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: mysql+pymysql://filinglens:filinglens123@db:3306/filinglens
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  filinglens_mysql_data:
